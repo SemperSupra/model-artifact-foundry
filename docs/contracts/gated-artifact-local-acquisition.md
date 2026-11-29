@@ -104,3 +104,22 @@ This increment does not implement:
 - generic license interpretation;
 - automatic artifact conversion;
 - product qualification.
+
+## Restricted local-only exact releases
+
+Public reachability and redistribution eligibility are independent. A third-party
+release with no established public-redistribution right may use the same
+offline adopter under `consumer-local-restricted` with `access.mode=restricted`.
+This mode describes the Foundry custody policy, not a claim that the upstream
+requires an account or that access/rights are adjudicated.
+
+The declaration must retain an independently authorized `local_identity.expected_revision`
+and complete `local_identity.expected_files` (relative path, byte length,
+SHA-256). The adopter refuses different revisions, missing or additional files,
+duplicate/traversing pins, and size or hash mismatches. The resulting record
+uses the existing canonical content-manifest digest and existing receipt
+schema, without adding acquisition transport or custody fields to that identity.
+Acquisition event, provider/replica, rights review and readback evidence are
+separate private operational records, not content identity. The original
+`consumer-authenticated-local` mode is unchanged. Neither mode downloads,
+accesses private storage, publishes bytes, or establishes product compatibility.

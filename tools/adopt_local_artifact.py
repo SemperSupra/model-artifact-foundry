@@ -12,7 +12,8 @@ import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
+import re
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 
@@ -27,8 +28,8 @@ def sha256_file(path: Path) -> str:
 def load_declaration(path: Path) -> dict[str, Any]:
     data = json.loads(path.read_text(encoding="utf-8"))
     policy = data.get("acquisition_policy") or {}
-    if policy.get("mode") != "consumer-authenticated-local":
-        raise RuntimeError("declaration is not a consumer-authenticated-local source")
+    if policy.get("mode") not in ("consumer-authenticated-local", "consumer-local-restricted"):
+        raise RuntimeError("unsupported local-only acquisition policy")
     for field in ("public_harvest", "public_redistribution", "public_package_publication"):
         if policy.get(field) is not False:
             raise RuntimeError(f"gated declaration must fail closed for {field}")
@@ -37,7 +38,61 @@ def load_declaration(path: Path) -> dict[str, Any]:
         raise RuntimeError("gated declaration must require an exact upstream revision")
     if local_identity.get("digest_kind") != "content-manifest" or local_identity.get("hash_algorithm") != "sha256":
         raise RuntimeError("unsupported local identity contract")
+    if policy.get("mode") == "consumer-local-restricted":
+        validate_restricted_declaration(data)
     return data
+
+
+def validate_restricted_declaration(declaration: dict[str, Any]) -> None:
+    """Validate independently retained pins, not self-described acquired bytes."""
+    policy = declaration.get("acquisition_policy") or {}
+    if policy.get("mode") != "consumer-local-restricted" or any(
+        policy.get(key) is not False for key in
+        ("public_harvest", "public_redistribution", "public_package_publication")
+    ):
+        raise RuntimeError("restricted acquisition requires explicit nonpublication")
+    if declaration.get("access", {}).get("mode") != "restricted":
+        raise RuntimeError("restricted acquisition requires restricted access mode")
+    local = declaration.get("local_identity") or {}
+    if (local.get("require_exact_upstream_revision") is not True or
+            local.get("digest_kind") != "content-manifest" or
+            local.get("hash_algorithm") != "sha256"):
+        raise RuntimeError("invalid restricted local identity contract")
+    revision = local.get("expected_revision")
+    if (not isinstance(revision, str) or revision != revision.strip() or
+            not 7 <= len(revision) <= 256 or
+            revision.lower() in ("latest", "current", "default", "unstable", "nightly")):
+        raise RuntimeError("independent exact revision pin required")
+    files = local.get("expected_files")
+    if not isinstance(files, list) or not 1 <= len(files) <= 10000:
+        raise RuntimeError("independent exact file inventory required")
+    seen = set()
+    for row in files:
+        if not isinstance(row, dict) or set(row) != {"path", "size_bytes", "sha256"}:
+            raise RuntimeError("invalid expected file identity")
+        path = row["path"]
+        if (not isinstance(path, str) or not 1 <= len(path) <= 1024 or
+                chr(92) in path or chr(0) in path or ":" in path or
+                PurePosixPath(path).is_absolute() or
+                any(p in ("", ".", "..") for p in path.split("/")) or
+                path != PurePosixPath(path).as_posix() or path.casefold() in seen):
+            raise RuntimeError("unsafe or duplicate expected file identity")
+        seen.add(path.casefold())
+        if type(row["size_bytes"]) is not int or row["size_bytes"] < 0:
+            raise RuntimeError("invalid expected file length")
+        sha = row["sha256"]
+        if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{64}", sha):
+            raise RuntimeError("expected SHA-256 required")
+
+
+def validate_restricted_pins(declaration, files, exact_revision):
+    validate_restricted_declaration(declaration)
+    local = declaration["local_identity"]
+    if exact_revision != local["expected_revision"]:
+        raise RuntimeError("exact revision mismatch")
+    expected = sorted(local["expected_files"], key=lambda x: x["path"])
+    if not isinstance(files, list) or files != expected:
+        raise RuntimeError("exact file inventory, size or SHA-256 mismatch")
 
 
 def enumerate_files(root: Path) -> list[dict[str, Any]]:
@@ -98,6 +153,8 @@ def adopt_file_records(
     declaration: dict[str, Any], files: list[dict[str, Any]], exact_revision: str
 ) -> dict[str, Any]:
     """Reuse the canonical identity/receipt for independently verified native-cache bytes."""
+    if declaration.get("acquisition_policy", {}).get("mode") == "consumer-local-restricted":
+        validate_restricted_pins(declaration, files, exact_revision)
     material = canonical_identity_material(declaration, exact_revision, files)
     digest = content_manifest_digest(material)
     return {
@@ -205,6 +262,12 @@ def verify_local_adoption_receipt(record: dict[str, Any], expected_digest: str) 
 
 
 def adopt(declaration: dict[str, Any], root: Path, exact_revision: str) -> dict[str, Any]:
+    if declaration.get("acquisition_policy", {}).get("mode") == "consumer-local-restricted":
+        validate_restricted_declaration(declaration)
+        if exact_revision != declaration["local_identity"]["expected_revision"]:
+            raise RuntimeError("exact revision mismatch")
+        if root.is_symlink():
+            raise RuntimeError("restricted artifact directory must not be a symlink")
     return adopt_file_records(declaration, enumerate_files(root), exact_revision)
 
 
