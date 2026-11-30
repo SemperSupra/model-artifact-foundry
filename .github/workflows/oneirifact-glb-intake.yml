@@ -1,0 +1,107 @@
+name: Oneirifact GLB Foundry intake RDT&E
+
+on:
+  pull_request:
+    paths:
+      - "tools/inspect_glb.py"
+      - "tools/intake_glb.py"
+      - "tests/test_inspect_glb.py"
+      - "sources/oneirifact-gobkit-*.json"
+      - ".github/workflows/oneirifact-glb-intake.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/inspect_glb.py"
+      - "tools/intake_glb.py"
+      - "tests/test_inspect_glb.py"
+      - "sources/oneirifact-gobkit-*.json"
+      - ".github/workflows/oneirifact-glb-intake.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oneirifact-glb-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  parser-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout pinned repository source
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+      - name: Run no-dependency GLB positive and negative tests
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/inspect_glb.py tools/intake_glb.py
+          python3 -m unittest discover -s tests -p test_inspect_glb.py -v
+
+  acquire-rigged-controls:
+    needs: parser-security
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        animal: [corgi, hippo]
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout exact branch
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+      - name: Validate source-declaration contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check --no-input "jsonschema==4.25.1"
+          python3 - <<'PY'
+          import json, pathlib, jsonschema
+          base = pathlib.Path(".")
+          schema = json.loads((base/"schemas/source-declaration.schema.json").read_text())
+          jsonschema.Draft202012Validator.check_schema(schema)
+          for name in ("corgi", "hippo"):
+              doc = json.loads((base/f"sources/oneirifact-gobkit-{name}.json").read_text())
+              jsonschema.validate(doc, schema)
+          PY
+      - name: Acquire exact Git blob through Model Artifact Foundry
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/intake_glb.py --name "${{ matrix.animal }}" --out "dist/${{ matrix.animal }}"
+      - name: Check candidate artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          ANIMAL="${{ matrix.animal }}" python3 - <<'PY'
+          import hashlib, json, os, pathlib, tarfile
+          root = pathlib.Path("dist") / os.environ["ANIMAL"]
+          manifest = json.loads((root / "bundle-manifest.json").read_text())
+          receipt = json.loads((root / "candidate.json").read_text())
+          assert receipt["state"] == "candidate-unapproved"
+          assert receipt["catalog_promotion"] == "NOT_RUN"
+          assert receipt["oci_publication"] == "NOT_RUN"
+          assert receipt["inspection"]["rigged"] and receipt["inspection"]["animated"]
+          archive = root / "model.tar.gz"
+          assert hashlib.sha256(archive.read_bytes()).hexdigest() == manifest["archive"]["sha256"]
+          with tarfile.open(archive, "r:gz") as src:
+              names = [m.name for m in src.getmembers()]
+              assert sorted(names) == sorted(x["path"] for x in manifest["files"])
+              for file in manifest["files"]:
+                  data = src.extractfile(file["path"]).read()
+                  assert len(data) == file["size_bytes"]
+                  assert hashlib.sha256(data).hexdigest() == file["sha256"]
+          print(json.dumps({"logical_id": receipt["logical_id"],
+                            "file_sha256": receipt["file_sha256"],
+                            "archive_sha256": receipt["archive_sha256"],
+                            "joints": receipt["inspection"]["joints"],
+                            "animation_channels": receipt["inspection"]["animation_channels"]}))
+          PY
+      - name: Upload source-locked candidate and machine receipts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: oneirifact-maf-${{ matrix.animal }}-${{ github.sha }}
+          path: dist/${{ matrix.animal }}/
+          retention-days: 30
+          if-no-files-found: error
