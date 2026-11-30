@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "logical_id": "3d/smithsonian/mammoth-v23792",
+  "source": {
+    "provider": "https",
+    "repository": "https://3d.si.edu/object/3d/341c96cd-f967-4540-8ed1-d3fc56d31f12",
+    "discovery_ref": "3d_package:341c96cd-f967-4540-8ed1-d3fc56d31f12"
+  },
+  "license_policy": {
+    "allowed_spdx_ids": [
+      "CC0-1.0"
+    ],
+    "require_redistributable": true,
+    "allow_custom": false,
+    "allow_gated": false
+  },
+  "artifact": {
+    "family": "3d/museum-skeleton",
+    "format": "glb-2.0",
+    "expected_file_patterns": [
+      "mammoth.glb"
+    ],
+    "max_unpacked_bytes": 64000000
+  },
+  "validator_profile": "glb-structural-v1",
+  "redistribution_notices": [
+    "Official specimen-level Smithsonian page states media is in the public domain; exact downloaded media identity must be verified before approval.",
+    "Specimen includes mounting/reconstruction artifacts; do not infer physiological rig or scientific anatomy fidelity."
+  ],
+  "promotion_policy": {
+    "mode": "review-required"
+  }
+}

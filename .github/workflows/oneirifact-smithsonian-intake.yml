@@ -1,0 +1,85 @@
+name: Oneirifact Smithsonian museum GLB RDT&E
+
+on:
+  pull_request:
+    paths:
+      - "sources/oneirifact-smithsonian-*.json"
+      - "tools/intake_smithsonian_oneirifact.py"
+      - "tests/test_smithsonian_oneirifact.py"
+      - ".github/workflows/oneirifact-smithsonian-intake.yml"
+  push:
+    branches: [main]
+    paths:
+      - "sources/oneirifact-smithsonian-*.json"
+      - "tools/intake_smithsonian_oneirifact.py"
+      - "tests/test_smithsonian_oneirifact.py"
+      - ".github/workflows/oneirifact-smithsonian-intake.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+      - run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check --no-input "jsonschema==4.25.1"
+          python3 -m py_compile tools/intake_smithsonian_oneirifact.py
+          python3 -m unittest discover -s tests -p test_smithsonian_oneirifact.py -v
+          python3 - <<'PY'
+          import json, pathlib, jsonschema
+          schema = json.loads(pathlib.Path("schemas/source-declaration.schema.json").read_text())
+          for specimen in ("mammoth", "triceratops"):
+              path = pathlib.Path(f"sources/oneirifact-smithsonian-{specimen}.json")
+              jsonschema.validate(json.loads(path.read_text()), schema)
+          PY
+
+  acquire-museum-static:
+    needs: source-policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        specimen: [mammoth, triceratops]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+      - name: Query Smithsonian first-party 3D API and acquire candidate
+        run: |
+          set -euo pipefail
+          python3 tools/intake_smithsonian_oneirifact.py \
+            --specimen "${{ matrix.specimen }}" \
+            --out "dist/${{ matrix.specimen }}"
+      - name: Verify produced exact bytes and unapproved candidate state
+        run: |
+          set -euo pipefail
+          SPECIMEN="${{ matrix.specimen }}" python3 - <<'PY'
+          import hashlib, json, os, pathlib, tarfile
+          root = pathlib.Path("dist") / os.environ["SPECIMEN"]
+          receipt = json.loads((root / "candidate.json").read_text())
+          bundle = json.loads((root / "bundle-manifest.json").read_text())
+          assert receipt["state"] == "candidate-unapproved"
+          assert receipt["oci_publication"] == "NOT_RUN" and receipt["catalog_promotion"] == "NOT_RUN"
+          assert hashlib.sha256((root / "model.tar.gz").read_bytes()).hexdigest() == bundle["archive"]["sha256"]
+          with tarfile.open(root / "model.tar.gz", "r:gz") as archive:
+              names = [m.name for m in archive.getmembers()]
+              assert names == [os.environ["SPECIMEN"] + ".glb"]
+              contents = archive.extractfile(names[0]).read()
+              assert hashlib.sha256(contents).hexdigest() == receipt["file_sha256"]
+          print(json.dumps({"logical_id": receipt["logical_id"],
+                            "sha256": receipt["file_sha256"], "rigged": receipt["inspection"]["rigged"],
+                            "animated": receipt["inspection"]["animated"]}))
+          PY
+      - name: Retain immutable candidate and source receipts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: oneirifact-maf-smithsonian-${{ matrix.specimen }}-${{ github.sha }}
+          path: dist/${{ matrix.specimen }}/
+          retention-days: 30
+          if-no-files-found: error

@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "logical_id": "3d/smithsonian/triceratops-pal500000",
+  "source": {
+    "provider": "https",
+    "repository": "https://3d.si.edu/object/3d/triceratops-horridus-marsh-1889%3Ad8c623be-4ebc-11ea-b77f-2e728ce88125",
+    "discovery_ref": "3d_package:d8c623be-4ebc-11ea-b77f-2e728ce88125"
+  },
+  "license_policy": {
+    "allowed_spdx_ids": [
+      "CC0-1.0"
+    ],
+    "require_redistributable": true,
+    "allow_custom": false,
+    "allow_gated": false
+  },
+  "artifact": {
+    "family": "3d/museum-skeleton",
+    "format": "glb-2.0",
+    "expected_file_patterns": [
+      "triceratops.glb"
+    ],
+    "max_unpacked_bytes": 64000000
+  },
+  "validator_profile": "glb-structural-v1",
+  "redistribution_notices": [
+    "Official specimen-level Smithsonian page states media is in the public domain; exact downloaded media identity must be verified before approval.",
+    "Specimen includes mounting/reconstruction artifacts; do not infer physiological rig or scientific anatomy fidelity."
+  ],
+  "promotion_policy": {
+    "mode": "review-required"
+  }
+}
