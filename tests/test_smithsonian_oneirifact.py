@@ -20,9 +20,16 @@ class SmithsonianSelectionTests(unittest.TestCase):
     def test_select_official(self):
         self.assertEqual(select_file([row()], PACKAGE)["uri"], GOOD)
 
+    def test_admit_downloadable_without_row_url(self):
+        specimen = row()
+        specimen.pop("url")
+        specimen["content"]["draco_compressed"] = None
+        specimen["content"]["quality"] = "Low_resolution"
+        self.assertEqual(select_file([specimen], PACKAGE)["uri"], GOOD)
+
     def test_reject_other_specimen(self):
         with self.assertRaises(ValueError):
-            select_file([row(url="3d_package:other")], PACKAGE)
+            select_file([row(uri="https://3d-api.si.edu/content/document/3d_package:other/model.glb")], PACKAGE)
 
     def test_reject_other_host(self):
         with self.assertRaises(ValueError):
