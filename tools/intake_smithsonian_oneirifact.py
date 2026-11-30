@@ -68,7 +68,17 @@ def select_file(rows: list, package_id: str) -> dict:
                            "usage": content.get("usage", "unknown"), "file_type": "glb",
                            "title": row.get("title", "")})
     if not candidates:
-        raise ValueError("no non-Draco GLB for pinned Smithsonian package")
+        summary = []
+        for row in rows[:8]:
+            content = row.get("content") or {}
+            uri = str(content.get("uri", ""))
+            p = urllib.parse.urlsplit(uri)
+            summary.append({"object": row.get("url"), "type": content.get("file_type"),
+                            "draco": content.get("draco_compressed"),
+                            "quality": content.get("quality"), "host": p.hostname,
+                            "path_prefix": p.path[:100]})
+        raise ValueError("no non-Draco GLB for pinned Smithsonian package: " +
+                         json.dumps({"row_count": len(rows), "sample": summary}, sort_keys=True))
     # Prefer low-resolution, no decompression plugins or downstream executable extensions.
     candidates.sort(key=lambda c: (0 if "low" in str(c["quality"]).lower() else 1, c["uri"]))
     return candidates[0]
