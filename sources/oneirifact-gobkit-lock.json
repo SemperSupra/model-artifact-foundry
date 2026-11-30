@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "source_repository": "Ariescar/gobkit-free-assets",
+  "source_commit": "4e73c68fa6e8ca9d948fcc0ce7215c830a022c3b",
+  "license": {
+    "path": "LICENSE",
+    "size_bytes": 628,
+    "git_blob_sha1": "31e15c68af2daa2cb6e9310f7054cfd3d5f24e4b",
+    "spdx_id": "CC0-1.0"
+  },
+  "assets": {
+    "corgi": {
+      "declaration": "sources/oneirifact-gobkit-corgi.json",
+      "path": "animal/Corgi.glb",
+      "size_bytes": 73516,
+      "git_blob_sha1": "5e76b79fe002de2158309d56fdd02402de69f8af"
+    },
+    "hippo": {
+      "declaration": "sources/oneirifact-gobkit-hippo.json",
+      "path": "animal/Hippo.glb",
+      "size_bytes": 66300,
+      "git_blob_sha1": "fc39675ae6400f797f92434246543a097f1d03f6"
+    }
+  }
+}

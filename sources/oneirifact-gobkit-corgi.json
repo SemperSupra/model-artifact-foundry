@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "logical_id": "3d/animals/gobkit/corgi",
+  "source": {
+    "provider": "https",
+    "repository": "https://github.com/Ariescar/gobkit-free-assets",
+    "discovery_ref": "4e73c68fa6e8ca9d948fcc0ce7215c830a022c3b"
+  },
+  "license_policy": {
+    "allowed_spdx_ids": [
+      "CC0-1.0"
+    ],
+    "require_redistributable": true,
+    "allow_custom": false,
+    "allow_gated": false
+  },
+  "artifact": {
+    "family": "3d/rigged-animal",
+    "format": "glb-2.0",
+    "expected_file_patterns": [
+      "Corgi.glb"
+    ],
+    "max_unpacked_bytes": 100000
+  },
+  "validator_profile": "glb-structural-v1",
+  "redistribution_notices": [
+    "Original CC0 1.0 license verified from exact upstream revision; independent anatomy/animation quality not inferred from source license."
+  ],
+  "promotion_policy": {
+    "mode": "review-required"
+  }
+}
