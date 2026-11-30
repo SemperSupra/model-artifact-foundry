@@ -49,19 +49,22 @@ def fetch(url: str, cap: int) -> bytes:
 def select_file(rows: list, package_id: str) -> dict:
     candidates = []
     for row in rows:
-        if not isinstance(row, dict) or row.get("url") != package_id:
+        if not isinstance(row, dict):
             continue
         content = row.get("content") or {}
         if content.get("file_type") != "glb":
             continue
-        if str(content.get("draco_compressed", "false")).lower() == "true":
+        # Smithsonian marks the browser preview GLBs draco=true, but its
+        # separate Low_resolution downloadable resource omits this field.
+        # Never silently admit positive/unknown compressed extension modes.
+        if content.get("draco_compressed") not in (False, None, "false"):
             continue
         uri = content.get("uri")
         if not isinstance(uri, str):
             continue
         parsed = urllib.parse.urlsplit(uri)
         if (parsed.scheme != "https" or parsed.hostname != HOST
-                or not parsed.path.startswith("/content/document/")
+                or not parsed.path.startswith("/content/document/" + package_id + "/")
                 or parsed.username or parsed.password or parsed.query or parsed.fragment):
             continue
         candidates.append({"uri": uri, "quality": content.get("quality", "unknown"),
