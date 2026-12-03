@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "scope": "isolated candidate-only acquisition; individually reviewed public CC0 objects; no catalog promotion",
+  "sources": {
+    "vase": {
+      "title": "File:Cylindrical flower vase, Shigaraki ware, Azuchi-Momoyama to Edo period, 1500s-1600s AD, ceramic - Tokyo National Museum - Ueno Park, Tokyo, Japan - DSC08909.jpg",
+      "author": "Daderot",
+      "license": "CC0-1.0",
+      "mime": "image/jpeg",
+      "filename": "vase.jpg",
+      "expected_size": 5974902,
+      "expected_sha1": "6fb11be86aab4b3268022ce5ea64533e86e171ed",
+      "cap": 8000000,
+      "description": "Photograph of historical ceramic flower vase. Publisher states work is public domain and photograph CC0."
+    },
+    "instrument_photo": {
+      "title": "File:Leica Multistation MS60 Totalstation mit Laserscanner.jpg",
+      "author": "Best Tech Nick 25",
+      "license": "CC0-1.0",
+      "mime": "image/jpeg",
+      "filename": "instrument.jpg",
+      "expected_size": 2162737,
+      "expected_sha1": "a02d7cd5157239dfdc684f154989cc4bc173bfa3",
+      "cap": 4000000,
+      "description": "Actual photograph of surveying instrument; no exact geometry or calibration claim."
+    },
+    "instrument_video": {
+      "title": "File:Leica Multistation MS60 Totalstation mit Laserscanner.webm",
+      "author": "Best Tech Nick 25",
+      "license": "CC0-1.0",
+      "mime": "video/webm",
+      "filename": "instrument.webm",
+      "expected_size": null,
+      "expected_sha1": null,
+      "cap": 4000000,
+      "description": "Actual short video of motorized instrument turning on two axes. First acquisition locks publisher-reported SHA1 and exact downloaded SHA256, not an already approved revision."
+    }
+  }
+}
