@@ -11,7 +11,8 @@
       "expected_size": 5974902,
       "expected_sha1": "6fb11be86aab4b3268022ce5ea64533e86e171ed",
       "cap": 8000000,
-      "description": "Photograph of historical ceramic flower vase. Publisher states work is public domain and photograph CC0."
+      "description": "Photograph of historical ceramic flower vase. Publisher states work is public domain and photograph CC0.",
+      "expected_sha256": "b8e48e7fdb0f70973fd27d49b20eeaaf60ff441d9a6d611621a132f1678c183b"
     },
     "instrument_photo": {
       "title": "File:Leica Multistation MS60 Totalstation mit Laserscanner.jpg",
@@ -22,7 +23,8 @@
       "expected_size": 2162737,
       "expected_sha1": "a02d7cd5157239dfdc684f154989cc4bc173bfa3",
       "cap": 4000000,
-      "description": "Actual photograph of surveying instrument; no exact geometry or calibration claim."
+      "description": "Actual photograph of surveying instrument; no exact geometry or calibration claim.",
+      "expected_sha256": "b94fd8c3c03c399b97136e0592c45a9523010b01fa65e73e634c0572dee984bf"
     },
     "instrument_video": {
       "title": "File:Leica Multistation MS60 Totalstation mit Laserscanner.webm",
@@ -30,10 +32,11 @@
       "license": "CC0-1.0",
       "mime": "video/webm",
       "filename": "instrument.webm",
-      "expected_size": null,
-      "expected_sha1": null,
+      "expected_size": 2800085,
+      "expected_sha1": "2c59dfac49ca90f0351caeb5aae5295131d51071",
       "cap": 4000000,
-      "description": "Actual short video of motorized instrument turning on two axes. First acquisition locks publisher-reported SHA1 and exact downloaded SHA256, not an already approved revision."
+      "description": "Actual video of motorized instrument turning on two axes. Exact first observed publisher SHA1 and independently computed SHA256 now pinned.",
+      "expected_sha256": "36ca6c652142f6e949cb6fbf5515534ff3e8314417f6dc2d51eb9c69955b37ec"
     }
   }
 }

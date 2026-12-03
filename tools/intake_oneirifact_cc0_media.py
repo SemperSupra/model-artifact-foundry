@@ -80,6 +80,7 @@ def prepare(key,out):
     elif not payload.startswith(b"\x1a\x45\xdf\xa3"):raise ValueError("not EBML video")
     else:pass
     filename=d["filename"];sha=digest(payload)
+    if d.get("expected_sha256") and sha!=d["expected_sha256"]:raise ValueError("pinned content SHA256 changed")
     archive=deterministic_archive({filename:payload})
     manifest={"schema_version":1,"logical_id":"oneirifact/cc0-media/"+key,
         "upstream":{"provider":"https","repository":m["description_url"],"exact_revision":"sha256:"+sha},
