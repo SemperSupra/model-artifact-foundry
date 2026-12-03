@@ -43,7 +43,9 @@ def validate(d,page):
     val=lambda k:str(ext.get(k,{}).get("value",""))
     if val("LicenseShortName").upper()!="CC0" or val("License").lower() not in ("cc-zero","cc0","cc0-1.0"):raise ValueError("not explicit CC0")
     license_url=val("LicenseUrl")
-    if license_url.replace("http://","https://",1).rstrip("/")!=LICENSE.rstrip("/"):raise ValueError("license URL")
+    normalized=up.urlsplit(html.unescape(license_url.strip()))
+    if (normalized.scheme not in ("http","https") or normalized.hostname!="creativecommons.org" or normalized.port not in (None,80,443) or normalized.username or normalized.password or normalized.query or normalized.fragment or normalized.path.rstrip("/") not in ("/publicdomain/zero/1.0","/publicdomain/zero/1.0/deed","/publicdomain/zero/1.0/deed.en")):
+        raise ValueError("unexpected CC0 license URL: "+repr(license_url[:180]))
     author=text(val("Artist"))
     if d["author"].casefold() not in author.casefold():raise ValueError("author identity changed")
     if row["mime"]!=d["mime"] or type(row["size"]) is not int or not 1<=row["size"]<=d["cap"]:raise ValueError("media type/size")

@@ -13,6 +13,13 @@ class Test(unittest.TestCase):
     def test_license(self):
         p=copy.deepcopy(self.p);p["imageinfo"][0]["extmetadata"]["LicenseShortName"]["value"]="CC BY-SA 4.0"
         with self.assertRaises(ValueError):validate(self.d,p)
+    def test_cc0_deed_urls(self):
+        for url in ("http://creativecommons.org/publicdomain/zero/1.0/deed.en","https://creativecommons.org/publicdomain/zero/1.0/deed"):
+            p=copy.deepcopy(self.p);p["imageinfo"][0]["extmetadata"]["LicenseUrl"]["value"]=url
+            self.assertEqual(validate(self.d,p)["license"],"CC0-1.0")
+        for url in ("https://creativecommons.org/licenses/by-sa/4.0/","https://creativecommons.org.evil.example/publicdomain/zero/1.0/"):
+            p=copy.deepcopy(self.p);p["imageinfo"][0]["extmetadata"]["LicenseUrl"]["value"]=url
+            with self.assertRaises(ValueError):validate(self.d,p)
     def test_pin(self):
         p=copy.deepcopy(self.p);p["imageinfo"][0]["sha1"]="f"*40
         with self.assertRaises(ValueError):validate(self.d,p)
