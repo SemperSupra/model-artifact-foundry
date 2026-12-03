@@ -54,9 +54,16 @@ def validate(d,page):
     if d["expected_sha1"] and checksum!=d["expected_sha1"]:raise ValueError("pinned publisher SHA1 changed")
     if d["expected_size"] and row["size"]!=d["expected_size"]:raise ValueError("pinned size changed")
     uri=check_url(row["url"],{"upload.wikimedia.org"})
-    if not uri.path.startswith("/wikipedia/commons/") or uri.query:raise ValueError("source media path")
+    # Wikimedia original-file paths are title-addressed by the MD5 directory
+    # convention. Build a credential-free canonical original URL from the exact
+    # independently reviewed title, never fetch metadata-supplied query strings.
+    name=d["title"].removeprefix("File:").replace(" ","_")
+    if not name or "/" in name or "\\" in name or name in (".",".."):raise ValueError("source filename")
+    md5=hashlib.md5(name.encode("utf-8"),usedforsecurity=False).hexdigest()
+    canonical_uri="https://upload.wikimedia.org/wikipedia/commons/"+md5[0]+"/"+md5[:2]+"/"+up.quote(name,safe="")
+    # Original publisher SHA1 and exact size remain mandatory before admission.
     check_url(row["descriptionurl"],{"commons.wikimedia.org"})
-    return {"title":d["title"],"pageid":page["pageid"],"description_url":row["descriptionurl"],"source_uri":row["url"],
+    return {"title":d["title"],"pageid":page["pageid"],"description_url":row["descriptionurl"],"source_uri":canonical_uri,"publisher_uri_path":uri.path,
         "timestamp":row["timestamp"],"publisher_sha1":checksum,"size_bytes":row["size"],"mime":row["mime"],
         "width":row["width"],"height":row["height"],"artist":author,"license":"CC0-1.0","license_url":LICENSE}
 def prepare(key,out):

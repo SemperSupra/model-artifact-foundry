@@ -32,5 +32,11 @@ class Test(unittest.TestCase):
     def test_url(self):
         for u in ("http://upload.wikimedia.org/a","https://upload.wikimedia.org.evil.example/a","https://upload.wikimedia.org:8443/a","https://a@upload.wikimedia.org/a"):
             with self.assertRaises(ValueError):check_url(u)
+    def test_canonical_original_path(self):
+        p=copy.deepcopy(self.p);p["imageinfo"][0]["url"]+="?download=1"
+        u=validate(self.d,p)["source_uri"]
+        import hashlib
+        h=hashlib.md5(b"Example.jpg",usedforsecurity=False).hexdigest()
+        self.assertEqual(u,"https://upload.wikimedia.org/wikipedia/commons/"+h[0]+"/"+h[:2]+"/Example.jpg")
     def test_base36(self):self.assertEqual(sha1hex("1"),"0"*39+"1")
 if __name__=="__main__":unittest.main(verbosity=2)
